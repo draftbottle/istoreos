@@ -1,10 +1,17 @@
+#!/bin/bash
+
+# 如果 feeds.conf.default 中还没有 vizos 源，取消下面这行的注释
 # echo "src-link  vizos  ../feeds-vizos" >> feeds.conf.default
 cat feeds.conf.default
+
 echo -e "\033[32mInstalling the packages now...\033[0m"
-./scripts/feeds update  -a
+./scripts/feeds update -a
 ./scripts/feeds install -a
 ./scripts/feeds install -f sophgo
 ./scripts/feeds install -f uboot-sophgo
+
+# 安装 VizOS 覆盖包（自带补丁，编译时自动应用），不改动其他 feed 仓库
+"${VIZOS_DIR:-feeds/vizos}/scripts/install-overrides.sh"
 
 echo -e '\033[32mSelect a target to build:\033[0m'
 echo '1.milkv-duo'
@@ -15,17 +22,17 @@ read board
 
 case "$board" in
 "1")
-    cp ./feeds/vizos/cofigs/cv180x-config .config
-;;
+    cp ./feeds/vizos/configs/cv180x-config .config
+    ;;
 "2")
     cp ./feeds/vizos/configs/cv181x-milkv-duo256m-config .config
-;;
+    ;;
 "3")
     cp ./feeds/vizos/configs/cv181x-milkv-duos-config .config
-;;
+    ;;
 "4")
     cp ./feeds/vizos/configs/cv181x-config .config
-;;
+    ;;
 esac
 
 if [ -d "/opt/host-tools/gcc/riscv64-linux-musl-x86_64" ]; then
@@ -40,15 +47,14 @@ else
     toolchain_file=${toolchain_url##*/}
     wget ${toolchain_url} -O ${toolchain_file}
 
-    print_info "Extracting ${toolchain_file}..."
+    echo "Extracting ${toolchain_file}..."
     tar -xf ${toolchain_file}
 
-    [ -f ${toolchain_file} ] && rm -rf ${toolchain_file}
-
+    [ -f ${toolchain_file} ] && rm -f ${toolchain_file}
 fi
 
 echo -e "\033[32m$(nproc) thread compile.\033[0m"
-make download -j$(nproc)
-make -j$(nproc) || make package/feeds/vizos/uboot-sophgo/compile V=s
-make -j$(nproc) V=s
+make download -j$(nproc) v=sc
+make -j$(nproc) || make package/feeds/vizos/uboot-sophgo/compile V=sc
+make -j$(nproc) V=sc
 echo -e "\033[32mThe $board milkv-duo board build successful.\033[0m"
